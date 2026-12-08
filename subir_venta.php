@@ -19,12 +19,13 @@ $solicitud = bin2hex(random_bytes(32));
 <body>
 <main>
     <a class="volver" href="index.php">← Volver al inicio</a>
-    <header><p class="marca">INVENTARIO M&R</p><h1>Subir venta</h1><p>Registra un equipo vendido. El stock se descontará de la tienda seleccionada.</p></header>
+    <header><p class="marca">INVENTARIO M&R</p><h1>Subir venta</h1><p>Registra un equipo vendido. El stock y el IMEI se descontarán de la tienda seleccionada.</p></header>
     <p id="mensaje" role="status" aria-live="polite">Cargando equipos del inventario…</p>
     <button type="button" id="recargar" hidden>Reintentar carga</button>
     <form id="venta-form">
         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="solicitud" value="<?= htmlspecialchars($solicitud, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="imei" id="imei-valor" value="">
         <fieldset id="campos" disabled>
             <section>
                 <h2>Persona que realizó la venta</h2>
@@ -70,10 +71,10 @@ $solicitud = bin2hex(random_bytes(32));
                 <div class="grid">
                     <label>Marca<select id="marca" required><option value="">Selecciona la marca</option></select></label>
                     <label>Equipo<select id="equipo" name="id" required><option value="">Selecciona primero la marca</option></select></label>
-                    <label>IMEI del equipo vendido<input name="imei" inputmode="numeric" pattern="[0-9]{15}" minlength="15" maxlength="15" placeholder="Ingresa los 15 dígitos del equipo" required></label>
+                    <label>IMEI del equipo vendido<select id="imei-select" name="imei_id" required><option value="">Selecciona primero el equipo</option></select></label>
                     <label>Tienda de salida<select id="tienda" name="columna" required><option value="">Selecciona primero el equipo</option></select></label>
                 </div>
-                <p class="ayuda">Cada venta descuenta 1 unidad. Solo puedes vender equipos con stock en la tienda elegida.</p>
+                <p class="ayuda">Selecciona el IMEI del equipo que sale. Al elegir el IMEI, la tienda se asigna automáticamente.</p>
             </section>
             <button type="submit" id="guardar">Guardar venta y descontar stock</button>
         </fieldset>
