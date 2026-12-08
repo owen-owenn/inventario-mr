@@ -40,6 +40,7 @@ $solicitud = bin2hex(random_bytes(32));
                     <option value="Alison">Alison</option>
                     <option value="Adriana">Adriana</option>
                     <option value="Paulet">Paulet</option>
+                    <option value="Wendy">Wendy</option>
                 </select></label>
             </section>
             <section>
