@@ -96,6 +96,7 @@ if (!isset($_SESSION['acceso_concedido']) || $_SESSION['acceso_concedido'] !== t
         <!-- Acciones del inventario -->
         <div style="text-align: right; margin-bottom: -15px; margin-top: 10px;">
             <button type="button" id="reporte-ventas" onclick="descargarReporte()" style="background:#217346;color:white;padding:10px 15px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin:0 8px 8px 0;">📊 Reporte de ventas Excel</button>
+            <button type="button" id="historial-equipos" onclick="descargarHistorialEquipos()" style="background:#004a99;color:white;padding:10px 15px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin:0 8px 8px 0;">📋 Historial de equipos Excel</button>
             <a href="subir_venta.php" style="display:inline-block;background:#198754;color:white;padding:10px 15px;border-radius:8px;text-decoration:none;margin:0 8px 8px 0;font-weight:bold;">Subir venta</a>
             <a href="?salir=true" style="background: #d63031; color: white; padding: 10px 15px; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: inline-block; transition: 0.3s;">🚪 Cerrar Sesión</a>
         </div>
@@ -125,13 +126,18 @@ if (!isset($_SESSION['acceso_concedido']) || $_SESSION['acceso_concedido'] !== t
             <span class="cerrar-modal" onclick="cerrarModal()">&times;</span>
             <h2 style="text-align: center; color: #004a99; margin-top: 0; font-weight: 800;">Nuevo Equipo</h2>
             
-            <!-- EL SELECT AHORA SE LLENARÁ SOLO DESDE LA BASE DE DATOS -->
             <select id="n-marca" class="input-form" style="font-weight: bold; color: #004a99;" required>
                 <option value="">-- Escoge la Marca --</option>
             </select>
 
             <input type="text" id="n-nombre" placeholder="Nombre/Modelo (ej. 200 Lite)" class="input-form">
-            <input type="text" id="n-imei" placeholder="IMEI (Opcional o S/N)" class="input-form">
+            <input type="text" id="n-imei" inputmode="numeric" maxlength="15" placeholder="IMEI de 15 dígitos (opcional si luego agregas con +)" class="input-form">
+            <select id="n-tienda" class="input-form">
+                <option value="">-- Tienda inicial (obligatoria si ingresas IMEI) --</option>
+                <option value="stock_cab1">🏢 QHATU</option>
+                <option value="stock_cab2">🏢 CAB</option>
+                <option value="stock_modelo">🏪 MODELO</option>
+            </select>
             <div style="display: flex; gap: 10px;">
                 <input type="text" id="n-rom" placeholder="ROM (ej. 256GB)" class="input-form" style="width: 50%;">
                 <input type="text" id="n-ram" placeholder="RAM (ej. 8GB)" class="input-form" style="width: 50%;">
@@ -158,6 +164,29 @@ if (!isset($_SESSION['acceso_concedido']) || $_SESSION['acceso_concedido'] !== t
                 <input type="color" id="n-color-marca" value="#3498db" style="width: 100%; height: 50px; border: none; cursor: pointer; border-radius: 8px;">
             </div>
             <button onclick="guardarNuevaMarca()" class="btn-guardar" style="background-color: #8e44ad;">💾 Guardar Marca</button>
+        </div>
+    </div>
+
+    <!-- MODAL SUMAR STOCK CON IMEI (+) -->
+    <div id="modal-imei-mas" class="modal-oculto">
+        <div class="modal-contenido">
+            <span class="cerrar-modal" onclick="cerrarModalImeiMas()">&times;</span>
+            <h2 style="text-align: center; color: #27ae60; margin-top: 0; font-weight: 800;">➕ Ingresar Equipo</h2>
+            <p id="titulo-imei-mas" style="text-align: center; color: #555; font-size: 0.95rem; margin-top: 0;"></p>
+            <input type="text" id="input-imei-mas" inputmode="numeric" maxlength="15" placeholder="Ingresa el IMEI (15 dígitos)" class="input-form">
+            <p style="font-size: 0.8rem; color: #777; margin-top: -5px;">Una vez guardado, el IMEI no se puede modificar.</p>
+            <button onclick="confirmarSumarImei()" class="btn-guardar" style="background-color: #27ae60;">✅ Agregar al Stock</button>
+        </div>
+    </div>
+
+    <!-- MODAL RESTAR STOCK SELECCIONANDO IMEI (-) -->
+    <div id="modal-imei-menos" class="modal-oculto">
+        <div class="modal-contenido">
+            <span class="cerrar-modal" onclick="cerrarModalImeiMenos()">&times;</span>
+            <h2 style="text-align: center; color: #e74c3c; margin-top: 0; font-weight: 800;">➖ Retirar Equipo</h2>
+            <p id="titulo-imei-menos" style="text-align: center; color: #555; font-size: 0.95rem; margin-top: 0;"></p>
+            <select id="select-imei-menos" class="input-form"></select>
+            <button onclick="confirmarRestarImei()" class="btn-guardar" style="background-color: #e74c3c;">Confirmar Retiro</button>
         </div>
     </div>
 
