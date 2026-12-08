@@ -4,10 +4,13 @@ const campos = document.getElementById('campos');
 const mensaje = document.getElementById('mensaje');
 const marca = document.getElementById('marca');
 const equipo = document.getElementById('equipo');
+const imeiSelect = document.getElementById('imei-select');
+const imeiValor = document.getElementById('imei-valor');
 const tienda = document.getElementById('tienda');
 const tipo = document.getElementById('tipo');
 const tiendas = {stock_cab1: 'QHATU', stock_cab2: 'CAB', stock_modelo: 'Modelo'};
 let equipos = [];
+let imeisEquipoActual = [];
 let enviando = false;
 const campo = nombre => form.elements.namedItem(nombre);
 const centimos = valor => Math.round(Number(valor || 0) * 100);
@@ -23,6 +26,29 @@ function marcaPrincipal(texto) {
     const valor = String(texto || '').trim().split(/\s+/)[0].toUpperCase();
     return valor === 'RETMI' ? 'REDMI' : valor || 'OTROS';
 }
+function poblarImeis(filtroTienda = '') {
+    const seleccionPrevia = imeiSelect.value;
+    const lista = filtroTienda
+        ? imeisEquipoActual.filter(item => item.tienda === filtroTienda)
+        : imeisEquipoActual;
+    opciones(imeiSelect, lista.length ? 'Selecciona el IMEI' : 'Sin IMEIs disponibles');
+    let contadorAntiguos = 0;
+    lista.forEach(item => {
+        const nombreTienda = tiendas[item.tienda] || item.tienda;
+        let etiqueta = item.imei + ' · ' + nombreTienda;
+        if (item.imei === '000000000000000') {
+            contadorAntiguos += 1;
+            etiqueta = item.imei + ' · ' + nombreTienda + ' (Stock antiguo #' + contadorAntiguos + ')';
+        }
+        imeiSelect.add(new Option(etiqueta, String(item.id)));
+    });
+    if (lista.some(item => String(item.id) === seleccionPrevia)) {
+        imeiSelect.value = seleccionPrevia;
+    } else {
+        imeiSelect.value = '';
+        imeiValor.value = '';
+    }
+}
 function cambiarMarca(preseleccion = '') {
     opciones(equipo, 'Selecciona el equipo');
     equipos.filter(e => marcaPrincipal(e.marca) === marca.value).forEach(e => {
@@ -34,14 +60,32 @@ function cambiarMarca(preseleccion = '') {
 }
 function cambiarEquipo() {
     opciones(tienda, 'Selecciona la tienda');
+    opciones(imeiSelect, 'Selecciona primero el equipo');
+    imeiValor.value = '';
+    imeisEquipoActual = [];
     const seleccionado = equipos.find(e => String(e.id) === equipo.value);
     if (!seleccionado) return;
+    imeisEquipoActual = Array.isArray(seleccionado.imeis_disponibles) ? seleccionado.imeis_disponibles : [];
     Object.entries(tiendas).forEach(([columna, nombre]) => {
-        const stock = Number(seleccionado[columna]) || 0;
+        const stock = imeisEquipoActual.filter(item => item.tienda === columna).length;
         const opcion = new Option(nombre + ' · ' + stock + ' disponibles', columna);
         opcion.disabled = stock <= 0;
         tienda.add(opcion);
     });
+    poblarImeis();
+}
+function cambiarImei() {
+    const seleccionado = imeisEquipoActual.find(item => String(item.id) === imeiSelect.value);
+    if (!seleccionado) {
+        imeiValor.value = '';
+        return;
+    }
+    imeiValor.value = seleccionado.imei;
+    tienda.value = seleccionado.tienda;
+}
+function cambiarTienda() {
+    poblarImeis(tienda.value);
+    cambiarImei();
 }
 function cambiarTipo() {
     ['contado', 'credito'].forEach(nombre => {
@@ -92,6 +136,7 @@ async function cargar() {
 form.addEventListener('submit', async event => {
     event.preventDefault();
     if (enviando) return;
+    cambiarImei();
     calcular();
     if (!form.reportValidity()) return;
     const datos = Object.fromEntries(new FormData(form).entries());
@@ -106,7 +151,7 @@ form.addEventListener('submit', async event => {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo guardar la venta.');
         guardado = true;
-        aviso('Venta #' + result.id + ' registrada. Se descontó 1 unidad de ' + tiendas[datos.columna] + '. ' +
+        aviso('Venta #' + result.id + ' registrada (IMEI ' + datos.imei + '). Se descontó 1 unidad de ' + tiendas[datos.columna] + '. ' +
             (datos.tipo === 'contado' ? 'Precio final: ' : 'Inicial final: ') + soles(result.total_centimos), 'exito');
         document.getElementById('nueva').hidden = false;
     } catch (e) {
@@ -120,6 +165,8 @@ form.addEventListener('submit', async event => {
 });
 marca.addEventListener('change', () => cambiarMarca());
 equipo.addEventListener('change', cambiarEquipo);
+imeiSelect.addEventListener('change', cambiarImei);
+tienda.addEventListener('change', cambiarTienda);
 tipo.addEventListener('change', cambiarTipo);
 form.addEventListener('input', calcular);
 document.getElementById('recargar').addEventListener('click', cargar);
