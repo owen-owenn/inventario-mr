@@ -39,6 +39,8 @@ try {
         $conn->query(file_get_contents(__DIR__ . '/ventas_schema.sql'));
     }
     ventas_asegurar_vendedor($conn);
+    ventas_asegurar_imeis($conn);
+
     $motores = ventas_motores($conn);
     if (($motores['equipos'] ?? '') !== 'INNODB' || ($motores['ventas_equipos'] ?? '') !== 'INNODB') {
         respuesta_venta(503, ['success'=>false, 'error'=>'El almacenamiento del inventario necesita mantenimiento. No se ha descontado stock; informa al administrador.']);
@@ -58,13 +60,28 @@ try {
     $en_transaccion = true;
     // La columna procede exclusivamente de la lista permitida de validar_venta.
     $columna = $venta['columna'];
+
+    // Bloquear y verificar el IMEI exacto seleccionado (nunca editable desde el cliente).
+    $consultaUnidad = $conn->prepare("SELECT id, imei FROM equipos_imeis WHERE id = ? AND equipo_id = ? AND tienda = ? AND estado = 'disponible' FOR UPDATE");
+    $consultaUnidad->execute([$venta['imei_id'], $venta['id'], $columna]);
+    $unidad = $consultaUnidad->get_result()->fetch_assoc();
+    if (!$unidad || $unidad['imei'] !== $venta['imei']) {
+        $conn->rollback();
+        $en_transaccion = false;
+        $buscar->execute([$venta['solicitud']]);
+        $existente = $buscar->get_result()->fetch_assoc();
+        if ($existente && hash_equals($existente['datos_hash'], $hash)) {
+            respuesta_venta(200, ['success' => true, 'id' => $existente['id'], 'total_centimos' => (int)$existente['total_centimos']]);
+        }
+        respuesta_venta(409, ['success' => false, 'error' => 'Ese IMEI ya fue vendido o no está disponible en esa tienda. Recarga el formulario y selecciona otro.']);
+    }
+
     $consulta = $conn->prepare("SELECT marca, nombre, imei, rom, ram, $columna AS disponible FROM equipos WHERE id = ? FOR UPDATE");
     $consulta->execute([$venta['id']]);
     $equipo = $consulta->get_result()->fetch_assoc();
     if (!$equipo || (int)$equipo['disponible'] <= 0) {
         $conn->rollback();
         $en_transaccion = false;
-        // Un reintento concurrente pudo haber consumido la última unidad.
         $buscar->execute([$venta['solicitud']]);
         $existente = $buscar->get_result()->fetch_assoc();
         if ($existente && hash_equals($existente['datos_hash'], $hash)) {
@@ -72,20 +89,28 @@ try {
         }
         respuesta_venta(409, ['success' => false, 'error' => 'El equipo ya no tiene stock en esa tienda. Selecciona otra tienda o equipo.']);
     }
+
+    $imeiReal = (string)$unidad['imei'];
     $insertar = $conn->prepare('INSERT INTO ventas_equipos
         (solicitud, datos_hash, equipo_id, marca, modelo, imei, rom, ram, tienda, dni, telefono,
          tipo, financiera, precio_centimos, inicial_centimos, descuento_centimos, total_centimos, vendedor)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $insertar->execute([
         $venta['solicitud'], $hash, $venta['id'], $equipo['marca'] ?? '', $equipo['nombre'] ?? '',
-        $venta['imei'], $equipo['rom'] ?? '', $equipo['ram'] ?? '', $columna,
+        $imeiReal, $equipo['rom'] ?? '', $equipo['ram'] ?? '', $columna,
         $venta['dni'], $venta['telefono'], $venta['tipo'], $venta['financiera'],
         $venta['precio'], $venta['inicial'], $venta['descuento'], $venta['total'], $venta['vendedor']
     ]);
     $id_venta = $conn->insert_id;
+
+    $marcarVendido = $conn->prepare("UPDATE equipos_imeis SET estado = 'vendido', venta_id = ? WHERE id = ? AND estado = 'disponible'");
+    $marcarVendido->execute([$id_venta, $venta['imei_id']]);
+    if ($marcarVendido->affected_rows !== 1) throw new RuntimeException('No se pudo marcar el IMEI como vendido.');
+
     $descontar = $conn->prepare("UPDATE equipos SET $columna = $columna - 1 WHERE id = ? AND $columna > 0");
     $descontar->execute([$venta['id']]);
     if ($descontar->affected_rows !== 1) throw new RuntimeException('No se pudo descontar el stock.');
+
     $conn->commit();
     $en_transaccion = false;
     respuesta_venta(201, ['success' => true, 'id' => $id_venta, 'total_centimos' => $venta['total']]);
