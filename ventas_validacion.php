@@ -25,6 +25,10 @@ function validar_venta(array $datos): array {
     $dni = venta_texto($datos, 'dni');
     $telefono = venta_texto($datos, 'telefono');
     $imei = venta_texto($datos, 'imei');
+    $imei_id = venta_texto($datos, 'imei_id');
+    if (!preg_match('/^[1-9][0-9]{0,18}$/D', $imei_id)) {
+        throw new InvalidArgumentException('Selecciona un IMEI disponible de la lista.');
+    }
     if (!preg_match('/^[0-9]{15}$/D', $imei)) {
         throw new InvalidArgumentException('El IMEI del equipo vendido debe tener 15 dígitos.');
     }
@@ -74,7 +78,7 @@ function validar_venta(array $datos): array {
     if ($precio <= 0) throw new InvalidArgumentException('El precio debe ser mayor a cero.');
     if ($descuento > $base) throw new InvalidArgumentException('El descuento no puede superar el importe.');
     return [
-        'solicitud' => $solicitud, 'id' => (int)$id, 'columna' => $columna,
+        'solicitud' => $solicitud, 'id' => (int)$id, 'imei_id' => (int)$imei_id, 'columna' => $columna,
         'dni' => $dni, 'telefono' => $telefono, 'imei' => $imei, 'tipo' => $tipo,
         'vendedor' => $vendedor, 'financiera' => $financiera, 'precio' => $precio,
         'inicial' => $inicial, 'descuento' => $descuento, 'total' => $base - $descuento
