@@ -22,3 +22,21 @@ CREATE TABLE IF NOT EXISTS ventas_equipos (
     INDEX ventas_equipo (equipo_id),
     INDEX ventas_fecha (creado_en)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS equipos_imeis (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    equipo_id BIGINT UNSIGNED NOT NULL,
+    marca VARCHAR(100) NOT NULL DEFAULT '',
+    modelo VARCHAR(150) NOT NULL DEFAULT '',
+    rom VARCHAR(50) NOT NULL DEFAULT '',
+    ram VARCHAR(50) NOT NULL DEFAULT '',
+    tienda ENUM('stock_cab1', 'stock_cab2', 'stock_modelo') NOT NULL,
+    imei CHAR(15) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    estado ENUM('disponible', 'vendido', 'baja') NOT NULL DEFAULT 'disponible',
+    venta_id BIGINT UNSIGNED NULL DEFAULT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_equipo_tienda_estado (equipo_id, tienda, estado),
+    INDEX idx_imei_estado (imei, estado),
+    INDEX idx_creado_en (creado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
