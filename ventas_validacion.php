@@ -19,7 +19,7 @@ function venta_dinero(array $datos, string $clave, bool $opcional = false): int 
 
 function validar_venta(array $datos): array {
     $vendedor = venta_texto($datos, 'vendedor');
-    if (!in_array($vendedor, ['Jordy', 'Yeisom', 'Zinedin', 'Adriano', 'Diana', 'Katherine', 'Nicol'], true)) {
+    if (!in_array($vendedor, ['Jordy', 'Yeisom', 'Zinedin', 'Adriano', 'Diana', 'Katherine', 'Nicol', 'Alison', 'Adriana', 'Paulet'], true)) {
         throw new InvalidArgumentException('Selecciona uno de los vendedores de la lista.');
     }
     $dni = venta_texto($datos, 'dni');
